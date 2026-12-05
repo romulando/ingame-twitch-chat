@@ -15,8 +15,8 @@ log.transports.file.level = 'info';
 // Configurar URL base para atualizações (GitHub)
 autoUpdater.setFeedURL({
     provider: 'github',
-    owner: '0rogerinho',
-    repo: 'boo-chat-tw'
+    owner: 'romulando',
+    repo: 'ingame-twitch-chat'
 });
 // Eventos do autoUpdater
 autoUpdater.on('checking-for-update', () => {
@@ -65,10 +65,16 @@ autoUpdater.on('update-downloaded', (info) => {
         }
     });
 });
+// Só uma instância: o atalho global pertence a um único processo
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock)
+    app.quit();
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
 app.whenReady().then(() => {
+    if (!gotLock)
+        return;
     // Set app user model id for windows
     electronApp.setAppUserModelId('com.electron');
     // Default open or close DevTools by F12 in development
@@ -81,6 +87,16 @@ app.whenReady().then(() => {
     createTray(win); // 👈 aqui adiciona a bandeja
     registerIPC(win);
     registerShortcuts(win);
+    // Abriram o app de novo: traz a janela existente para a frente
+    app.on('second-instance', () => {
+        if (win.isDestroyed())
+            return;
+        if (win.isMinimized())
+            win.restore();
+        win.webContents.setAudioMuted(false);
+        win.showInactive();
+        win.moveTop();
+    });
     // Verificar atualizações após 5 segundos (apenas em produção)
     if (process.env.NODE_ENV === 'production') {
         setTimeout(() => {
