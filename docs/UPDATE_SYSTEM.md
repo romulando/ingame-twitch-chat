@@ -8,7 +8,7 @@ O sistema de atualizações automáticas utiliza o `electron-updater` para verif
 
 ### Configuração
 
-1. **Repositório GitHub**: O app está configurado para buscar atualizações em `https://github.com/0rogerinho/boo-chat-tw`
+1. **Repositório GitHub**: O app está configurado para buscar atualizações em `https://github.com/romulando/ingame-twitch-chat`
 2. **Verificação Automática**: O app verifica atualizações automaticamente 5 segundos após iniciar (apenas em produção)
 3. **Download Manual**: O usuário pode verificar atualizações manualmente através da interface
 
@@ -48,7 +48,7 @@ O GitHub Actions irá automaticamente:
 
 ### 4. Verificar Release
 
-1. Acesse https://github.com/0rogerinho/boo-chat-tw/releases
+1. Acesse https://github.com/romulando/ingame-twitch-chat/releases
 2. Verifique se a release foi criada com os arquivos corretos
 3. Os usuários receberão a notificação de atualização automaticamente
 

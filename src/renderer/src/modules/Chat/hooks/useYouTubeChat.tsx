@@ -1,5 +1,5 @@
 import { useConfigStore } from '../../../shared/store/useConfigStore'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import YouTubeScraperService from '../../../shared/api/youtubeScraper'
 
 interface ChatMessage {
@@ -24,13 +24,10 @@ export default function useYouTubeChat() {
   const [isLoading, setIsLoading] = useState(false)
 
   const { config } = useConfigStore()
-  const intervalRef = useRef<NodeJS.Timeout | null>(null)
-  const processedMessageIds = useRef<Set<string>>(new Set())
-  const liveChatIdRef = useRef<string | null>(null)
-  const nextPageTokenRef = useRef<string | null>(null)
 
   // Configuração do intervalo de polling (em ms)
   const POLLING_INTERVAL = 1500 // 1.5 segundos para melhor responsividade
+  const RETRY_INTERVAL = 30000 // nova tentativa de conexão
 
   // Função para processar emojis do YouTube
   const processYouTubeEmojis = (message: string): string => {
@@ -43,57 +40,43 @@ export default function useYouTubeChat() {
     })
   }
 
-  // Função para conectar via scraping (método gratuito)
-  const connectViaScraping = async (channelName: string): Promise<boolean> => {
-    try {
-      console.log('🔗 Conectando via scraping (gratuito):', channelName)
-      setIsLoading(true)
-      setError(null)
-
-      const scraper = new YouTubeScraperService()
-
-      // Buscar canal
-      const channel = await scraper.searchChannel(channelName)
-      if (!channel) {
-        throw new Error(`Canal "${channelName}" não encontrado.`)
+  const addStatusMessage = (text: string) => {
+    setYoutubeChat((prev) => [
+      ...prev,
+      {
+        id: `Conexão-YouTube-${Date.now()}`,
+        author: {
+          name: 'YouTube-connect',
+          color: '#ff0000'
+        },
+        message: { text },
+        timestamp: Date.now()
       }
-
-      console.log('✅ Canal encontrado via scraping:', channel.title)
-
-      // Verificar se está ao vivo usando método mais robusto
-      console.log('🔍 Verificando se canal está ao vivo...')
-      const liveInfo = await scraper.getLiveChatInfo(channel.id)
-
-      if (!liveInfo) {
-        console.log('❌ Canal não está ao vivo ou não foi possível detectar')
-        throw new Error('Canal não está transmitindo ao vivo no momento.')
-      }
-
-      console.log('✅ Chat ao vivo ativo encontrado via scraping:', liveInfo.chatId)
-
-      // Iniciar polling das mensagens via scraping
-      startScrapingPolling(scraper, liveInfo.chatId)
-
-      return true
-    } catch (error) {
-      console.error('Erro ao conectar via scraping:', error)
-      setError(error instanceof Error ? error.message : 'Erro desconhecido')
-      setIsLoading(false)
-      return false
-    }
+    ])
   }
 
-  // Função para iniciar o polling via scraping
-  const startScrapingPolling = (scraper: YouTubeScraperService, chatId: string) => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-    }
+  // Depende do objeto youtube (e não só do nome): cada "Salvar" cria um objeto novo,
+  // então salvar o mesmo canal também reconecta
+  useEffect(() => {
+    const channelName = config?.youtube?.channelName
+    setError(null)
+    setIsConnected(false)
+    setIsLoading(false)
 
-    const pollMessages = async () => {
-      try {
-        const messages = await scraper.getLiveChatMessages(chatId)
+    if (!channelName) return
 
-        if (messages.length > 0) {
+    // Invalida tentativas e polling desta execução quando o canal muda
+    let cancelled = false
+    let retryTimeout: ReturnType<typeof setTimeout> | undefined
+    let pollingInterval: ReturnType<typeof setInterval> | undefined
+    let warnedFailure = false
+
+    const startPolling = (scraper: YouTubeScraperService, chatId: string) => {
+      const pollMessages = async () => {
+        try {
+          const messages = await scraper.getLiveChatMessages(chatId)
+          if (cancelled || messages.length === 0) return
+
           setYoutubeChat((prevChat) => {
             // Filtrar mensagens duplicadas usando o estado atual
             const newMessages = messages.filter(
@@ -104,123 +87,67 @@ export default function useYouTubeChat() {
                 )
             )
 
-            if (newMessages.length > 0) {
-              const updatedChat = [...prevChat, ...newMessages]
-              return updatedChat
-            }
-
-            return prevChat
+            return newMessages.length > 0 ? [...prevChat, ...newMessages] : prevChat
           })
+        } catch (error) {
+          console.error('Erro ao obter mensagens via scraping:', error)
+          setError('Erro ao obter mensagens do chat')
         }
+      }
 
+      pollingInterval = setInterval(pollMessages, POLLING_INTERVAL)
+
+      // Buscar mensagens iniciais imediatamente
+      pollMessages()
+    }
+
+    const connect = async () => {
+      try {
+        setIsLoading(true)
+
+        const scraper = new YouTubeScraperService()
+
+        const channel = await scraper.searchChannel(channelName)
+        if (cancelled) return
+        if (!channel) throw new Error(`Canal "${channelName}" não encontrado.`)
+
+        const liveInfo = await scraper.getLiveChatInfo(channel.id)
+        if (cancelled) return
+        if (!liveInfo) throw new Error('Canal não está transmitindo ao vivo no momento.')
+
+        setError(null)
         setIsLoading(false)
         setIsConnected(true)
+        addStatusMessage(`Conectado ao "${channelName}"`)
+        startPolling(scraper, liveInfo.chatId)
       } catch (error) {
-        console.error('Erro ao obter mensagens via scraping:', error)
-        setError('Erro ao obter mensagens do chat')
-      }
-    }
-
-    // Fazer polling com intervalo configurável para melhor responsividade
-    intervalRef.current = setInterval(pollMessages, POLLING_INTERVAL)
-
-    // Buscar mensagens iniciais imediatamente
-    pollMessages()
-  }
-
-  // Função para limpar recursos
-  const cleanup = () => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-    processedMessageIds.current.clear()
-    liveChatIdRef.current = null
-    nextPageTokenRef.current = null
-    setIsConnected(false)
-    setIsLoading(false)
-  }
-
-  useEffect(() => {
-    if (!config?.youtube?.channelName) {
-      cleanup()
-      return
-    }
-
-    // Limpar estado anterior
-    // setYoutubeChat([])
-    setError(null)
-    cleanup()
-
-    const connectToYouTube = async () => {
-      try {
-        setYoutubeChat((prev) => [
-          ...prev,
-          {
-            id: `Conexão-YouTube-${Date.now()}`,
-            author: {
-              name: 'YouTube-connect',
-              color: '#ff0000'
-            },
-            message: {
-              text: `Conectando ao canal "${config.youtube.channelName}" ...`
-            },
-            timestamp: Date.now()
-          }
-        ])
-
-        // Usar apenas scraping (método gratuito)
-        const scrapingSuccess = await connectViaScraping(config.youtube.channelName)
-
-        setYoutubeChat((prev) => [
-          ...prev,
-          {
-            id: `Conexão-YouTube-${Date.now()}`,
-            author: {
-              name: 'YouTube-connect',
-              color: '#ff0000'
-            },
-            message: {
-              text: `Conectado ao "${config.youtube.channelName}"`
-            },
-            timestamp: Date.now()
-          }
-        ])
-
-        if (!scrapingSuccess) {
-          setIsConnected(false)
-        }
-      } catch (error) {
-        setYoutubeChat((prev) => [
-          ...prev,
-          {
-            id: `Conexão-YouTube-${Date.now()}`,
-            author: {
-              name: 'YouTube-connect',
-              color: '#ff0000'
-            },
-            message: {
-              text: `Falha ao conectar ao canal "${config.youtube.channelName}"`
-            },
-            timestamp: Date.now()
-          }
-        ])
+        if (cancelled) return
 
         console.error('Erro ao conectar ao YouTube:', error)
-        setError('Erro ao conectar ao YouTube')
-        setIsConnected(false)
+        setError(error instanceof Error ? error.message : 'Erro ao conectar ao YouTube')
+        setIsLoading(false)
+
+        // Avisa só na primeira falha para não encher o chat a cada tentativa
+        if (!warnedFailure) {
+          warnedFailure = true
+          addStatusMessage(
+            `Não foi possível conectar ao "${channelName}". Tentando novamente a cada ${RETRY_INTERVAL / 1000}s...`
+          )
+        }
+
+        retryTimeout = setTimeout(connect, RETRY_INTERVAL)
       }
     }
 
-    connectToYouTube()
+    addStatusMessage(`Conectando ao canal "${channelName}" ...`)
+    connect()
 
-    return cleanup
-  }, [config?.youtube?.channelName])
-
-  // Cleanup ao desmontar
-  useEffect(() => {
-    return cleanup
-  }, [])
+    return () => {
+      cancelled = true
+      clearTimeout(retryTimeout)
+      clearInterval(pollingInterval)
+    }
+  }, [config?.youtube])
 
   return {
     youtubeChat,
