@@ -13,8 +13,8 @@ BooChatTW captura o chat da Twitch e o exibe de forma transparente na tela. Idea
 Baixe a versao mais recente na [pagina de Releases](https://github.com/romulando/ingame-twitch-chat/releases).
 
 [![⬇ Download ZIP](https://img.shields.io/badge/⬇_Download-ZIP-c23c2a?style=for-the-badge)](https://github.com/romulando/ingame-twitch-chat/archive/refs/heads/master.zip)
-[![⬇ Instalador .exe](https://img.shields.io/badge/⬇_Instalador-.exe-0078D6?style=for-the-badge)](https://github.com/romulando/ingame-twitch-chat/releases/latest/download/Ingame-Twitch-Chat-1.1.0-setup.exe)
-[![⬇ Portable .exe](https://img.shields.io/badge/⬇_Portable-.exe-16A34A?style=for-the-badge)](https://github.com/romulando/ingame-twitch-chat/releases/latest/download/Ingame.Twitch.Chat.1.1.0.exe)
+[![⬇ Instalador .exe](https://img.shields.io/badge/⬇_Instalador-.exe-0078D6?style=for-the-badge)](https://github.com/romulando/ingame-twitch-chat/releases/latest/download/Ingame-Twitch-Chat-1.1.1-setup.exe)
+[![⬇ Portable .exe](https://img.shields.io/badge/⬇_Portable-.exe-16A34A?style=for-the-badge)](https://github.com/romulando/ingame-twitch-chat/releases/latest/download/Ingame.Twitch.Chat.1.1.1.exe)
 
 
 ## 🚀 Plataformas Suportadas
@@ -111,6 +111,7 @@ pnpm format           # Formatação de código
 
 ![alt text](image-2.png)
 
-- Para deixar o chat Transparent ou fazê-lo voltar a aparecer você pode usar ```CTRL + ALT + A``` ou clicar no olhinho
+- Para deixar o chat Transparent ou fazê-lo voltar a aparecer você pode usar ```CTRL + ALT + H``` ou clicar no olhinho
+- ```CTRL + ALT + A``` esconde o chat e silencia o alerta; apertando de novo, ele volta e mostra outra vez as mensagens pelo tempo de exibição configurado
 
 ![alt text](image-4.png)

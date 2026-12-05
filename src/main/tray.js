@@ -7,6 +7,11 @@ export function createTray(win) {
     const trayImage = platform.getTrayIcon();
     tray = new Tray(trayImage);
     win?.webContents.send('toggle-show-window');
+    // Reabrir pela bandeja também devolve o som cortado pelo modo foco
+    const showWindow = () => {
+        win.webContents.setAudioMuted(false);
+        win.show();
+    };
     const contextMenu = Menu.buildFromTemplate([
         {
             label: 'Esconder/aparecer',
@@ -18,7 +23,7 @@ export function createTray(win) {
         },
         {
             label: 'Abrir janela',
-            click: () => win.show()
+            click: showWindow
         },
         {
             label: 'Sair',
@@ -30,7 +35,5 @@ export function createTray(win) {
     ]);
     tray.setToolTip('Seu App');
     tray.setContextMenu(contextMenu);
-    tray.on('click', () => {
-        win.show();
-    });
+    tray.on('click', showWindow);
 }

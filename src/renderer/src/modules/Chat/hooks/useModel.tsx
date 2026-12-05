@@ -144,7 +144,7 @@ export function useModel() {
             color: 'green',
             message: `
             Conectado ao chat de "${config.twitch.channel}" 
-            Esconder/aparecer a janela com Ctrl + Alt + A
+            Esconder/aparecer a janela com Ctrl + Alt + H
              `,
             emojis: '',
             timestamp: Date.now()
@@ -152,7 +152,7 @@ export function useModel() {
           {
             name: 'AJUDA',
             color: 'orange',
-            message: `para esconder a janela (Esconder / aparecer) use "Ctrl + Alt + A"`,
+            message: `para esconder a janela (Esconder / aparecer) use "Ctrl + Alt + H"`,
             emojis: '',
             timestamp: Date.now()
           }

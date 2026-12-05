@@ -209,6 +209,26 @@ export const Config = () => {
           </div>
         </div>
 
+        {/* Keyboard Shortcuts */}
+        <div className="space-y-4">
+          <h3 className="text-white font-medium text-lg">Atalhos de teclado</h3>
+
+          <div className="space-y-1">
+            <p className="text-white font-medium text-sm">Ctrl + Alt + H</p>
+            <p className="text-gray-400 text-xs">
+              Deixa o chat transparente. Aperte de novo para voltar ao normal.
+            </p>
+          </div>
+
+          <div className="space-y-1">
+            <p className="text-white font-medium text-sm">Ctrl + Alt + A</p>
+            <p className="text-gray-400 text-xs">
+              Esconde o chat e silencia o alerta. Aperte de novo para o chat voltar, mostrando
+              outra vez as mensagens pelo tempo de exibição configurado.
+            </p>
+          </div>
+        </div>
+
         {/* <hr className="border-gray-700" /> */}
 
         {/* Actions */}

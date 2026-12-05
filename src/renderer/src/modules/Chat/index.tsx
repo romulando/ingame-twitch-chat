@@ -29,6 +29,7 @@ type AllChats = {
 export const Chat = () => {
   const [allChats, setAllChats] = useState<AllChats>([])
   const [now, setNow] = useState(Date.now())
+  const [replayAt, setReplayAt] = useState(0)
   const prevCountRef = useRef<number | null>(null)
   const { chat, messagesEndRef, showWindow, processMessageHTML, config } = useModel()
   const { kickChat } = useKickChat()
@@ -103,7 +104,20 @@ export const Chat = () => {
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [allChats])
+  }, [allChats, replayAt])
+
+  // Reexibe as mensagens expiradas quando o chat volta do Ctrl+Alt+A
+  useEffect(() => {
+    const handleReplay = () => {
+      setReplayAt(Date.now())
+      setNow(Date.now())
+    }
+
+    window.electron.ipcRenderer.on('replay-messages', handleReplay)
+    return () => {
+      window.electron.ipcRenderer.removeListener('replay-messages', handleReplay)
+    }
+  }, [])
 
   // Toca o som de alerta quando chegam novas mensagens
   useEffect(() => {
@@ -138,7 +152,9 @@ export const Chat = () => {
   // Filtra mensagens que já expiraram (0 = sempre visível)
   const visibleChats =
     messageDuration > 0
-      ? allChats.filter((data) => now - data.timestamp < messageDuration * 1000)
+      ? allChats.filter(
+          (data) => now - Math.max(data.timestamp, replayAt) < messageDuration * 1000
+        )
       : allChats
 
   return (
